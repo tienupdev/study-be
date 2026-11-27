@@ -1,0 +1,526 @@
+openapi: "3.0.3"
+info:
+  title: study-db Patient Management API
+  description: |
+    REST API for managing patient records and photos in a medical study.
+
+    The server auto-applies embedded SQL migrations on startup, stores images on
+    disk under `PUBLIC_DIR/{subfolder}/`, and serves them back via `/public/`.
+  version: "1.0.0"
+  contact:
+    name: study-db maintainer
+    url: https://github.com/study-db
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /api/patients:
+    get:
+      summary: List patients
+      description: |
+        Returns a paginated, sorted list of patients. Sort column is validated
+        against an allowlist to prevent SQL injection.
+      operationId: listPatients
+      parameters:
+        - name: page
+          in: query
+          description: Page number (1-based)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          description: Number of items per page (max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: sort_by
+          in: query
+          description: Column to sort by
+          schema:
+            type: string
+            enum: [id, patient_code, full_name, date_of_birth, created_at, updated_at]
+            default: id
+        - name: order
+          in: query
+          description: Sort direction
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        "200":
+          description: A paginated list of patients
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, page, page_size]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Patient"
+                  total:
+                    type: integer
+                    description: Total number of patients
+                    example: 42
+                  page:
+                    type: integer
+                    description: Current page number
+                    example: 1
+                  page_size:
+                    type: integer
+                    description: Items per page
+                    example: 20
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      summary: Create a patient
+      description: |
+        Creates a new patient record. Returns the full patient object with the
+        generated ID and timestamps.
+      operationId: createPatient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePatientRequest"
+      responses:
+        "201":
+          description: Patient created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/patients/{id}:
+    get:
+      summary: Get a patient by ID
+      operationId: getPatient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Patient ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The patient object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      summary: Update a patient (partial)
+      description: |
+        Updates one or more fields of a patient. Omitted fields are left
+        unchanged. Empty-string values for patient_code, full_name, or
+        gender are rejected.
+      operationId: updatePatient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Patient ID
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePatientRequest"
+      responses:
+        "200":
+          description: Updated patient object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      summary: Delete a patient
+      description: |
+        Removes a patient and cascade-deletes all associated photos (rows in
+        patient_photos). Note: orphaned image files on disk are NOT removed
+        during cascade.
+      operationId: deletePatient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Patient ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Confirmation message
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: patient deleted
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/patients/{id}/photos:
+    get:
+      summary: List photos for a patient
+      description: |
+        Returns photos for a patient ordered by creation time (ascending). An
+        optional `category` query parameter restricts the result to a single
+        image kind; when omitted, photos of every category are returned.
+      operationId: listPatientPhotos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Patient ID
+          schema:
+            type: integer
+            minimum: 1
+        - name: category
+          in: query
+          required: false
+          description: Restrict the result to a single image category
+          schema:
+            type: string
+            enum: [patient, prescription, serum_zinc]
+      responses:
+        "200":
+          description: A list of patient photos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PatientPhoto"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      summary: Add a patient photo
+      description: |
+        Uploads an image file and attaches it to the patient at a specified
+        time point. The image is saved to PUBLIC_DIR/patients/ with a unique
+        timestamp-based filename and served via /public/.
+      operationId: addPatientPhoto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Patient ID
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [category, time_point, image]
+              properties:
+                category:
+                  type: string
+                  description: The image category (distinguishes the three image kinds)
+                  enum: [patient, prescription, serum_zinc]
+                time_point:
+                  type: string
+                  description: The study time point
+                  enum: [before_treatment, week_4, week_8, week_12]
+                image:
+                  type: string
+                  format: binary
+                  description: Image file (max 10 MiB)
+                note:
+                  type: string
+                  description: Optional note about the photo
+      responses:
+        "201":
+          description: Photo created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientPhoto"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/patients/{id}/photos/{photoId}:
+    delete:
+      summary: Delete a patient photo
+      description: |
+        Removes a photo record from the database AND deletes the corresponding
+        image file from the filesystem.
+      operationId: deletePatientPhoto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Patient ID
+          schema:
+            type: integer
+            minimum: 1
+        - name: photoId
+          in: path
+          required: true
+          description: Photo ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Confirmation message
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: photo deleted
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  schemas:
+    Patient:
+      description: A study participant
+      type: object
+      required: [id, patient_code, full_name, date_of_birth, gender, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          description: Auto-increment primary key
+          example: 1
+        patient_code:
+          type: string
+          description: Unique patient identifier code
+          example: BN001
+        full_name:
+          type: string
+          description: Full name
+          example: Nguyen Van A
+        date_of_birth:
+          type: string
+          format: date-time
+          description: Date of birth (ISO 8601)
+          example: "1990-05-12T00:00:00Z"
+        gender:
+          type: string
+          description: Gender
+          enum: [male, female]
+          example: male
+        address:
+          type: string
+          description: Address (nullable, defaults to empty string)
+          example: "123 Le Loi"
+        phone:
+          type: string
+          description: Phone number (nullable, defaults to empty string)
+          example: "0901234567"
+        created_at:
+          type: string
+          format: date-time
+          description: Row creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Row last-update timestamp
+
+    CreatePatientRequest:
+      type: object
+      required: [patient_code, full_name, date_of_birth, gender]
+      properties:
+        patient_code:
+          type: string
+          description: Unique patient identifier code
+          example: BN001
+        full_name:
+          type: string
+          description: Full name
+          example: Nguyen Van A
+        date_of_birth:
+          type: string
+          format: date
+          description: Date of birth (YYYY-MM-DD)
+          example: "1990-05-12"
+        gender:
+          type: string
+          description: Gender
+          enum: [male, female]
+          example: male
+        address:
+          type: string
+          description: Address
+          example: "123 Le Loi"
+        phone:
+          type: string
+          description: Phone number
+          example: "0901234567"
+
+    UpdatePatientRequest:
+      description: |
+        Partial update body - only supplied fields are changed. Omitted fields
+        are left untouched. Fields set to an explicit value (including empty
+        string) are applied, subject to validation.
+      type: object
+      properties:
+        patient_code:
+          type: string
+          description: Unique patient identifier code (must not be empty)
+          example: BN002
+        full_name:
+          type: string
+          description: Full name (must not be empty)
+          example: Nguyen Van B
+        date_of_birth:
+          type: string
+          format: date
+          description: Date of birth (YYYY-MM-DD)
+          example: "1990-05-12"
+        gender:
+          type: string
+          description: Gender (must not be empty)
+          enum: [male, female]
+          example: male
+        address:
+          type: string
+          description: Address (empty string clears the field)
+          example: "456 New Street"
+        phone:
+          type: string
+          description: Phone number (empty string clears the field)
+          example: "0912345678"
+
+    PatientPhoto:
+      description: An image attached to a patient at a specific time point and category
+      type: object
+      required: [id, patient_id, category, time_point, data, created_at]
+      properties:
+        id:
+          type: integer
+          description: Auto-increment primary key
+          example: 1
+        patient_id:
+          type: integer
+          description: Foreign key to patients.id
+          example: 1
+        category:
+          type: string
+          description: The record category that distinguishes the three record kinds
+          enum: [patient, prescription, serum_zinc]
+          example: patient
+        time_point:
+          type: string
+          description: Study time point
+          enum: [before_treatment, week_4, week_8, week_12]
+          example: before_treatment
+        data:
+          type: string
+          description: Public URL path or numeric value (serum_zinc)
+          example: /public/patients/20261013T102052_40145c87f84446d1.png
+        note:
+          type: string
+          description: Optional note
+          example: baseline
+        created_at:
+          type: string
+          format: date-time
+          description: Row creation timestamp
+
+  responses:
+    ValidationError:
+      description: Bad request - invalid input (missing fields, bad date format, etc.)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                example: patient_code, full_name and gender are required
+    NotFoundError:
+      description: The requested resource was not found
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                example: patient not found
+    ConflictError:
+      description: Conflict - duplicate patient_code
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                example: patient_code already exists
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                example: failed to create patient

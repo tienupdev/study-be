@@ -1,0 +1,7 @@
+.env
+mysql_data/
+*.log
+.mysql/
+public/
+.env.server
+.env.*

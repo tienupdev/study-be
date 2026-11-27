@@ -1,0 +1,31 @@
+# =============================================================================
+#  study-db : PostgreSQL instance for the patient study database
+#  Usage:
+#    cp .env.example .env   # then edit credentials
+#    docker compose up -d
+#    docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+# =============================================================================
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: study-db-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-studypass}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-study_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-study_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  postgres_data:
+    driver: local
