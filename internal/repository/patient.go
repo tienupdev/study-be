@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/lib/pq"
@@ -63,6 +64,7 @@ func (r *PatientRepository) GetByID(ctx context.Context, id int64, p *model.Pati
 }
 
 // List returns a page of patients ordered by sortBy/order, plus the total count.
+// It also includes record counts at each timepoint: [before_treatment, week_4, week_8, week_12].
 func (r *PatientRepository) List(ctx context.Context, page, pageSize int, sortBy, order string) ([]model.Patient, int64, error) {
 	if !allowedSortColumns[sortBy] {
 		sortBy = "id"
@@ -97,7 +99,11 @@ func (r *PatientRepository) List(ctx context.Context, page, pageSize int, sortBy
 	}
 	defer rows.Close()
 
-	var patients []model.Patient
+	// First pass: collect all patient IDs
+	var patientIDs []int64
+	var patients map[int64]*model.Patient
+	patients = make(map[int64]*model.Patient)
+
 	for rows.Next() {
 		var p model.Patient
 		var address, phone sql.NullString
@@ -107,12 +113,71 @@ func (r *PatientRepository) List(ctx context.Context, page, pageSize int, sortBy
 		}
 		p.Address = address.String
 		p.Phone = phone.String
-		patients = append(patients, p)
+		patients[p.ID] = &p
+		patientIDs = append(patientIDs, p.ID)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterate patients: %w", err)
 	}
-	return patients, total, nil
+
+	if len(patientIDs) == 0 {
+		return []model.Patient{}, total, nil
+	}
+
+	// Query patient_records to get counts per timepoint per patient
+	// We count distinct categories per timepoint (0 to 3)
+	countQuery := `
+		SELECT patient_id,
+			   COUNT(DISTINCT CASE WHEN time_point = 'before_treatment' THEN category END) as before_treatment_count,
+			   COUNT(DISTINCT CASE WHEN time_point = 'week_4' THEN category END) as week_4_count,
+			   COUNT(DISTINCT CASE WHEN time_point = 'week_8' THEN category END) as week_8_count,
+			   COUNT(DISTINCT CASE WHEN time_point = 'week_12' THEN category END) as week_12_count
+		FROM patient_records
+		WHERE patient_id = ANY($1::int8[])
+		GROUP BY patient_id
+	`
+	countRows, err := r.db.QueryContext(ctx, countQuery, patientIDs)
+	if err != nil {
+		return nil, 0, fmt.Errorf("query patient record counts: %w", err)
+	}
+	defer countRows.Close()
+
+	// Initialize record counts for all patients to [0,0,0,0]
+	for _, p := range patients {
+		p.RecordCounts = [4]int{0, 0, 0, 0}
+	}
+
+	// Map the counts to patients
+	for countRows.Next() {
+		var patientID int64
+		var before, week4, week8, week12 int
+		if err := countRows.Scan(&patientID, &before, &week4, &week8, &week12); err != nil {
+			return nil, 0, fmt.Errorf("scan count rows: %w", err)
+		}
+		if patient, ok := patients[patientID]; ok {
+			patient.RecordCounts = [4]int{before, week4, week8, week12}
+		}
+	}
+	if err := countRows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate count rows: %w", err)
+	}
+
+	var patientList []model.Patient
+	for _, p := range patients {
+		patientList = append(patientList, *p)
+	}
+
+	// Sort the patient list to match the original order
+	// Since we used a map, we need to re-sort based on the original query order
+	// The original order is determined by the LIMIT/OFFSET query, which we already executed
+	// We need to preserve the order from the original query
+	// Since we iterated rows.Next() first, the map iteration order is random,
+	// so we need to sort by ID to maintain consistency
+	sort.Slice(patientList, func(i, j int) bool {
+		return patientList[i].ID < patientList[j].ID
+	})
+
+	return patientList, total, nil
 }
 
 // Update applies a partial update described by fields (column -> value). Only

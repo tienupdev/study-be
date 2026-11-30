@@ -1,4 +1,3 @@
-// Package model defines the domain types mapped to the database tables.
 package model
 
 import "time"
@@ -14,6 +13,7 @@ type Patient struct {
 	Phone       string    `json:"phone"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	RecordCounts [4]int `json:"record_counts"`
 }
 
 // PatientPhoto represents one record attached to a patient at a given time point
