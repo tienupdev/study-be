@@ -23,16 +23,17 @@ func (r *PatientRepository) AddPhoto(ctx context.Context, p *model.PatientPhoto)
 
 // GetPhoto loads a single patient record by patient and record ID into p.
 func (r *PatientRepository) GetPhoto(ctx context.Context, patientID, photoID int64, p *model.PatientPhoto) error {
-	var note sql.NullString
+	var note, data sql.NullString
 	err := r.db.QueryRowContext(ctx,
 		`SELECT id, patient_id, category, time_point, data, note, created_at
 		 FROM patient_records WHERE id = $1 AND patient_id = $2`,
 		photoID, patientID,
-	).Scan(&p.ID, &p.PatientID, &p.Category, &p.TimePoint, &p.Data, &note, &p.CreatedAt)
+	).Scan(&p.ID, &p.PatientID, &p.Category, &p.TimePoint, &data, &note, &p.CreatedAt)
 	if err != nil {
 		return err
 	}
 	p.Note = note.String
+	p.Data = data.String
 	return nil
 }
 
@@ -75,11 +76,12 @@ func (r *PatientRepository) ListPhotos(ctx context.Context, patientID int64, cat
 	var photos []model.PatientPhoto
 	for rows.Next() {
 		var p model.PatientPhoto
-		var note sql.NullString
-		if err := rows.Scan(&p.ID, &p.PatientID, &p.Category, &p.TimePoint, &p.Data, &note, &p.CreatedAt); err != nil {
+		var note, data sql.NullString
+		if err := rows.Scan(&p.ID, &p.PatientID, &p.Category, &p.TimePoint, &data, &note, &p.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan photo: %w", err)
 		}
 		p.Note = note.String
+		p.Data = data.String
 		photos = append(photos, p)
 	}
 	if err := rows.Err(); err != nil {

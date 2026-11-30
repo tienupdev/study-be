@@ -5,3 +5,4 @@ mysql_data/
 public/
 .env.server
 .env.*
+server
