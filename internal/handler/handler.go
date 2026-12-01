@@ -31,6 +31,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/patients/{id}", h.DeletePatient)
 	mux.HandleFunc("GET /api/patients/{id}/photos", h.ListPatientPhotos)
 	mux.HandleFunc("POST /api/patients/{id}/photos", h.AddPatientPhoto)
+	mux.HandleFunc("POST /api/patients/{id}/add-record", h.AddPatientRecord)
 	mux.HandleFunc("DELETE /api/patients/{id}/photos/{photoId}", h.DeletePatientPhoto)
 
 	mux.Handle("/public/",

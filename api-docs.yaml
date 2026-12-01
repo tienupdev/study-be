@@ -44,7 +44,15 @@ paths:
           description: Column to sort by
           schema:
             type: string
-            enum: [id, patient_code, full_name, date_of_birth, created_at, updated_at]
+            enum:
+              [
+                id,
+                patient_code,
+                full_name,
+                date_of_birth,
+                created_at,
+                updated_at,
+              ]
             default: id
         - name: order
           in: query
@@ -236,7 +244,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/PatientPhoto"
+                      $ref: "#/components/schemas/PatientRecord"
         "400":
           $ref: "#/components/responses/ValidationError"
         "500":
@@ -285,7 +293,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PatientPhoto"
+                $ref: "#/components/schemas/PatientRecord"
         "400":
           $ref: "#/components/responses/ValidationError"
         "500":
@@ -337,7 +345,16 @@ components:
     Patient:
       description: A study participant
       type: object
-      required: [id, patient_code, full_name, date_of_birth, gender, created_at, updated_at]
+      required:
+        [
+          id,
+          patient_code,
+          full_name,
+          date_of_birth,
+          gender,
+          created_at,
+          updated_at,
+        ]
       properties:
         id:
           type: integer
@@ -443,7 +460,7 @@ components:
           description: Phone number (empty string clears the field)
           example: "0912345678"
 
-    PatientPhoto:
+    PatientRecord:
       description: An image attached to a patient at a specific time point and category
       type: object
       required: [id, patient_id, category, time_point, data, created_at]

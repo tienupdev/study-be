@@ -2,11 +2,65 @@ package handler
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 
 	"study-db/internal/model"
 )
+
+// AddPatientRecord handles POST /api/patients/{id}/add-record.
+//
+// It accepts a JSON body with "category", "time_point", "data", and optional "note.
+// The data field is a varchar that can store any string (image URLs for patient/prescription
+// categories, or numeric strings for serum_zinc category).
+func (h *Handler) AddPatientRecord(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(w, r.PathValue("id"))
+	if !ok {
+		return
+	}
+
+	var req struct {
+		Category  string `json:"category"`
+		TimePoint string `json:"time_point"`
+		Data      string `json:"data"`
+		Note      string `json:"note"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if !model.ValidCategories[req.Category] {
+		respondError(w, http.StatusBadRequest,
+			"category must be one of: patient, prescription, serum_zinc")
+		return
+	}
+
+	if !model.ValidTimePoints[req.TimePoint] {
+		respondError(w, http.StatusBadRequest,
+			"time_point must be one of: before_treatment, week_4, week_8, week_12")
+		return
+	}
+
+	if req.Data == "" {
+		respondError(w, http.StatusBadRequest, "data is required")
+		return
+	}
+
+	photo := &model.PatientRecord{
+		PatientID: id,
+		Category:  req.Category,
+		TimePoint: req.TimePoint,
+		Data:      req.Data,
+		Note:      req.Note,
+	}
+	if err := h.repo.AddPhoto(r.Context(), photo); err != nil {
+		respondError(w, http.StatusInternalServerError, "failed to save patient record")
+		return
+	}
+	respondJSON(w, http.StatusCreated, photo)
+}
 
 const maxPhotoUploadBytes = 10 << 20 // 10 MiB
 
@@ -65,7 +119,7 @@ func (h *Handler) AddPatientPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	photo := &model.PatientPhoto{
+	photo := &model.PatientRecord{
 		PatientID: id,
 		Category:  category,
 		TimePoint: timePoint,
@@ -91,7 +145,7 @@ func (h *Handler) DeletePatientPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var photo model.PatientPhoto
+	var photo model.PatientRecord
 	if err := h.repo.GetPhoto(r.Context(), patientID, photoID, &photo); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			respondError(w, http.StatusNotFound, "photo not found")
@@ -135,7 +189,7 @@ func (h *Handler) ListPatientPhotos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if photos == nil {
-		photos = []model.PatientPhoto{}
+		photos = []model.PatientRecord{}
 	}
 	respondJSON(w, http.StatusOK, map[string]any{"data": photos})
 }

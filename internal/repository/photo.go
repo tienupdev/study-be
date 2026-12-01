@@ -9,7 +9,7 @@ import (
 )
 
 // AddPhoto inserts a patient record and populates its ID and timestamp.
-func (r *PatientRepository) AddPhoto(ctx context.Context, p *model.PatientPhoto) error {
+func (r *PatientRepository) AddPhoto(ctx context.Context, p *model.PatientRecord) error {
 	err := r.db.QueryRowContext(ctx,
 		`INSERT INTO patient_records (patient_id, category, time_point, data, note)
 		 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
@@ -22,7 +22,7 @@ func (r *PatientRepository) AddPhoto(ctx context.Context, p *model.PatientPhoto)
 }
 
 // GetPhoto loads a single patient record by patient and record ID into p.
-func (r *PatientRepository) GetPhoto(ctx context.Context, patientID, photoID int64, p *model.PatientPhoto) error {
+func (r *PatientRepository) GetPhoto(ctx context.Context, patientID, photoID int64, p *model.PatientRecord) error {
 	var note, data sql.NullString
 	err := r.db.QueryRowContext(ctx,
 		`SELECT id, patient_id, category, time_point, data, note, created_at
@@ -57,7 +57,7 @@ func (r *PatientRepository) DeletePhoto(ctx context.Context, patientID, photoID 
 // ListPhotos returns records for a patient ordered by creation time. When category
 // is non-empty the result is restricted to that category; an empty category
 // returns records of every category.
-func (r *PatientRepository) ListPhotos(ctx context.Context, patientID int64, category string) ([]model.PatientPhoto, error) {
+func (r *PatientRepository) ListPhotos(ctx context.Context, patientID int64, category string) ([]model.PatientRecord, error) {
 	query := `SELECT id, patient_id, category, time_point, data, note, created_at
 		  FROM patient_records WHERE patient_id = $1`
 	args := []any{patientID}
@@ -73,9 +73,9 @@ func (r *PatientRepository) ListPhotos(ctx context.Context, patientID int64, cat
 	}
 	defer rows.Close()
 
-	var photos []model.PatientPhoto
+	var photos []model.PatientRecord
 	for rows.Next() {
-		var p model.PatientPhoto
+		var p model.PatientRecord
 		var note, data sql.NullString
 		if err := rows.Scan(&p.ID, &p.PatientID, &p.Category, &p.TimePoint, &data, &note, &p.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan photo: %w", err)

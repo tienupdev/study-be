@@ -19,6 +19,7 @@ POST /api/patients
 **Required fields:** `patient_code`, `full_name`, `date_of_birth`, `gender`
 
 **Request body:**
+
 ```json
 {
   "patient_code": "BN001",
@@ -30,23 +31,23 @@ POST /api/patients
 }
 ```
 
-| Field          | Type   | Required | Validation                     |
-|----------------|--------|----------|--------------------------------|
-| `patient_code` | string | yes      | Unique, non-empty              |
-| `full_name`    | string | yes      | Non-empty                      |
-| `date_of_birth`| string | yes      | `YYYY-MM-DD` format            |
-| `gender`       | string | yes      | Must be `male` or `female`     |
-| `address`      | string | no       | Free text                      |
-| `phone`        | string | no       | Free text                      |
+| Field           | Type   | Required | Validation                 |
+| --------------- | ------ | -------- | -------------------------- |
+| `patient_code`  | string | yes      | Unique, non-empty          |
+| `full_name`     | string | yes      | Non-empty                  |
+| `date_of_birth` | string | yes      | `YYYY-MM-DD` format        |
+| `gender`        | string | yes      | Must be `male` or `female` |
+| `address`       | string | no       | Free text                  |
+| `phone`         | string | no       | Free text                  |
 
 **Responses:**
 
-| Status | Description                              |
-|--------|------------------------------------------|
-| 201    | Patient created — returns full object   |
-| 400    | Validation error — missing/bad field     |
-| 409    | Duplicate `patient_code`                 |
-| 500    | Internal server error                    |
+| Status | Description                           |
+| ------ | ------------------------------------- |
+| 201    | Patient created — returns full object |
+| 400    | Validation error — missing/bad field  |
+| 409    | Duplicate `patient_code`              |
+| 500    | Internal server error                 |
 
 ---
 
@@ -58,18 +59,18 @@ GET /api/patients/{id}
 
 **Path parameters:**
 
-| Parameter | Type    | Description   |
-|-----------|---------|---------------|
+| Parameter | Type    | Description     |
+| --------- | ------- | --------------- |
 | `id`      | integer | Patient ID (≥1) |
 
 **Responses:**
 
-| Status | Description                              |
-|--------|------------------------------------------|
-| 200    | Returns the patient object              |
-| 400    | Invalid ID                               |
-| 404    | Patient not found                        |
-| 500    | Internal server error                    |
+| Status | Description                |
+| ------ | -------------------------- |
+| 200    | Returns the patient object |
+| 400    | Invalid ID                 |
+| 404    | Patient not found          |
+| 500    | Internal server error      |
 
 ---
 
@@ -84,11 +85,12 @@ string) are applied.
 
 **Path parameters:**
 
-| Parameter | Type    | Description   |
-|-----------|---------|---------------|
+| Parameter | Type    | Description     |
+| --------- | ------- | --------------- |
 | `id`      | integer | Patient ID (≥1) |
 
 **Request body (all fields optional):**
+
 ```json
 {
   "phone": "0912345678",
@@ -96,24 +98,24 @@ string) are applied.
 }
 ```
 
-| Field          | Type   | Validation                         |
-|----------------|--------|------------------------------------|
-| `patient_code` | string | Must not be empty if provided      |
-| `full_name`    | string | Must not be empty if provided      |
-| `date_of_birth`| string | `YYYY-MM-DD` if provided           |
-| `gender`       | string | Must be `male`/`female` if provided|
-| `address`      | string | Any value (empty string clears it) |
-| `phone`        | string | Any value (empty string clears it) |
+| Field           | Type   | Validation                          |
+| --------------- | ------ | ----------------------------------- |
+| `patient_code`  | string | Must not be empty if provided       |
+| `full_name`     | string | Must not be empty if provided       |
+| `date_of_birth` | string | `YYYY-MM-DD` if provided            |
+| `gender`        | string | Must be `male`/`female` if provided |
+| `address`       | string | Any value (empty string clears it)  |
+| `phone`         | string | Any value (empty string clears it)  |
 
 **Responses:**
 
-| Status | Description                              |
-|--------|------------------------------------------|
-| 200    | Updated — returns full patient object   |
-| 400    | Validation error                          |
-| 404    | Patient not found                        |
-| 409    | Duplicate `patient_code`                 |
-| 500    | Internal server error                    |
+| Status | Description                           |
+| ------ | ------------------------------------- |
+| 200    | Updated — returns full patient object |
+| 400    | Validation error                      |
+| 404    | Patient not found                     |
+| 409    | Duplicate `patient_code`              |
+| 500    | Internal server error                 |
 
 ---
 
@@ -129,18 +131,18 @@ disk files).
 
 **Path parameters:**
 
-| Parameter | Type    | Description   |
-|-----------|---------|---------------|
+| Parameter | Type    | Description     |
+| --------- | ------- | --------------- |
 | `id`      | integer | Patient ID (≥1) |
 
 **Responses:**
 
-| Status | Description                              |
-|--------|------------------------------------------|
-| 200    | `{"message": "patient deleted"}`        |
-| 400    | Invalid ID                               |
-| 404    | Patient not found                        |
-| 500    | Internal server error                    |
+| Status | Description                      |
+| ------ | -------------------------------- |
+| 200    | `{"message": "patient deleted"}` |
+| 400    | Invalid ID                       |
+| 404    | Patient not found                |
+| 500    | Internal server error            |
 
 ---
 
@@ -152,14 +154,15 @@ GET /api/patients?page=1&page_size=20&sort_by=id&order=asc
 
 **Query parameters (all optional):**
 
-| Parameter   | Type    | Default | Values                                      |
-|-------------|---------|---------|---------------------------------------------|
-| `page`      | integer | 1       | ≥1                                          |
-| `page_size` | integer | 20      | 1–100                                       |
+| Parameter   | Type    | Default | Values                                                                         |
+| ----------- | ------- | ------- | ------------------------------------------------------------------------------ |
+| `page`      | integer | 1       | ≥1                                                                             |
+| `page_size` | integer | 20      | 1–100                                                                          |
 | `sort_by`   | string  | `id`    | `id`, `patient_code`, `full_name`, `date_of_birth`, `created_at`, `updated_at` |
-| `order`     | string  | `asc`   | `asc`, `desc`                               |
+| `order`     | string  | `asc`   | `asc`, `desc`                                                                  |
 
 **Response (200):**
+
 ```json
 {
   "data": [
@@ -187,10 +190,10 @@ GET /api/patients?page=1&page_size=20&sort_by=id&order=asc
 
 Photos are categorised into three kinds that share the same time points:
 
-| `category`    | Meaning                                            |
-|----------------|----------------------------------------------------|
-| `patient`      | Patient photos (skin / lesion photos)              |
-| `prescription` | Prescription photos                                |
+| `category`     | Meaning                                                    |
+| -------------- | ---------------------------------------------------------- |
+| `patient`      | Patient photos (skin / lesion photos)                      |
+| `prescription` | Prescription photos                                        |
 | `serum_zinc`   | Serum-zinc images (order paper + result, each its own row) |
 
 ### Add a patient photo
@@ -206,20 +209,21 @@ via `/public/`.
 
 **Path parameters:**
 
-| Parameter | Type    | Description   |
-|-----------|---------|---------------|
+| Parameter | Type    | Description     |
+| --------- | ------- | --------------- |
 | `id`      | integer | Patient ID (≥1) |
 
 **Request body (`multipart/form-data`):**
 
-| Field        | Type   | Required | Description                                      |
-|--------------|--------|----------|--------------------------------------------------|
-| `category`   | string | yes      | One of: `patient`, `prescription`, `serum_zinc`  |
+| Field        | Type   | Required | Description                                               |
+| ------------ | ------ | -------- | --------------------------------------------------------- |
+| `category`   | string | yes      | One of: `patient`, `prescription`, `serum_zinc`           |
 | `time_point` | string | yes      | One of: `before_treatment`, `week_4`, `week_8`, `week_12` |
-| `image`      | file   | yes      | Image file (max 10 MiB)                          |
-| `note`       | string | no       | Optional description                              |
+| `image`      | file   | yes      | Image file (max 10 MiB)                                   |
+| `note`       | string | no       | Optional description                                      |
 
 **Example curl:**
+
 ```bash
 curl -X POST http://localhost:8080/api/patients/1/photos \
   -F 'category=patient' \
@@ -230,11 +234,11 @@ curl -X POST http://localhost:8080/api/patients/1/photos \
 
 **Responses:**
 
-| Status | Description                              |
-|--------|------------------------------------------|
-| 201    | Photo created — returns full object     |
+| Status | Description                                                         |
+| ------ | ------------------------------------------------------------------- |
+| 201    | Photo created — returns full object                                 |
 | 400    | Validation error (bad category, bad time_point, missing file, etc.) |
-| 500    | Internal server error                    |
+| 500    | Internal server error                                               |
 
 ---
 
@@ -250,17 +254,18 @@ omitted, photos of every category are returned.
 
 **Path parameters:**
 
-| Parameter | Type    | Description   |
-|-----------|---------|---------------|
+| Parameter | Type    | Description     |
+| --------- | ------- | --------------- |
 | `id`      | integer | Patient ID (≥1) |
 
 **Query parameters (optional):**
 
-| Parameter  | Type   | Values                                          |
-|------------|--------|-------------------------------------------------|
-| `category` | string | `patient`, `prescription`, `serum_zinc`         |
+| Parameter  | Type   | Values                                  |
+| ---------- | ------ | --------------------------------------- |
+| `category` | string | `patient`, `prescription`, `serum_zinc` |
 
 **Response (200):**
+
 ```json
 {
   "data": [
@@ -290,19 +295,19 @@ disk.
 
 **Path parameters:**
 
-| Parameter  | Type    | Description    |
-|------------|---------|----------------|
-| `id`       | integer | Patient ID (≥1)  |
-| `photoId`  | integer | Photo ID (≥1)    |
+| Parameter | Type    | Description     |
+| --------- | ------- | --------------- |
+| `id`      | integer | Patient ID (≥1) |
+| `photoId` | integer | Photo ID (≥1)   |
 
 **Responses:**
 
-| Status | Description                              |
-|--------|------------------------------------------|
-| 200    | `{"message": "photo deleted"}`          |
-| 400    | Invalid ID(s)                            |
-| 404    | Photo not found                          |
-| 500    | Internal server error                    |
+| Status | Description                    |
+| ------ | ------------------------------ |
+| 200    | `{"message": "photo deleted"}` |
+| 400    | Invalid ID(s)                  |
+| 404    | Photo not found                |
+| 500    | Internal server error          |
 
 ---
 
@@ -316,12 +321,12 @@ All error responses use this structure:
 }
 ```
 
-| HTTP Status | Meaning                          | Common causes                                      |
-|-------------|----------------------------------|---------------------------------------------------|
-| 400         | Bad request                     | Missing fields, bad date format, invalid gender, invalid ID |
-| 404         | Not found                       | Patient or photo ID does not exist                |
-| 409         | Conflict                        | Duplicate `patient_code` on create or update      |
-| 500         | Internal server error           | Database failure, upload failure, unexpected error |
+| HTTP Status | Meaning               | Common causes                                               |
+| ----------- | --------------------- | ----------------------------------------------------------- |
+| 400         | Bad request           | Missing fields, bad date format, invalid gender, invalid ID |
+| 404         | Not found             | Patient or photo ID does not exist                          |
+| 409         | Conflict              | Duplicate `patient_code` on create or update                |
+| 500         | Internal server error | Database failure, upload failure, unexpected error          |
 
 ---
 
@@ -341,19 +346,19 @@ All error responses use this structure:
 }
 ```
 
-| Field          | Type   | Description                                  |
-|----------------|--------|----------------------------------------------|
-| `id`           | int    | Auto-increment primary key                   |
-| `patient_code` | string | Unique patient identifier                    |
-| `full_name`    | string | Full name                                    |
-| `date_of_birth`| string | ISO 8601 date-time (`YYYY-MM-DDTHH:MM:SSZ`) |
-| `gender`       | string | `male` or `female`                           |
-| `address`      | string | Address (nullable)                           |
-| `phone`        | string | Phone number (nullable)                      |
-| `created_at`   | string | ISO 8601 row creation timestamp              |
-| `updated_at`   | string | ISO 8601 row update timestamp                |
+| Field           | Type   | Description                                 |
+| --------------- | ------ | ------------------------------------------- |
+| `id`            | int    | Auto-increment primary key                  |
+| `patient_code`  | string | Unique patient identifier                   |
+| `full_name`     | string | Full name                                   |
+| `date_of_birth` | string | ISO 8601 date-time (`YYYY-MM-DDTHH:MM:SSZ`) |
+| `gender`        | string | `male` or `female`                          |
+| `address`       | string | Address (nullable)                          |
+| `phone`         | string | Phone number (nullable)                     |
+| `created_at`    | string | ISO 8601 row creation timestamp             |
+| `updated_at`    | string | ISO 8601 row update timestamp               |
 
-## PatientPhoto object
+## PatientRecord object
 
 ```json
 {
@@ -367,15 +372,15 @@ All error responses use this structure:
 }
 ```
 
-| Field        | Type   | Description                                      |
-|--------------|--------|--------------------------------------------------|
-| `id`         | int    | Auto-increment primary key                       |
-| `patient_id` | int    | Foreign key to `patients.id`                     |
-| `category`   | string | `patient`, `prescription`, or `serum_zinc`       |
+| Field        | Type   | Description                                          |
+| ------------ | ------ | ---------------------------------------------------- |
+| `id`         | int    | Auto-increment primary key                           |
+| `patient_id` | int    | Foreign key to `patients.id`                         |
+| `category`   | string | `patient`, `prescription`, or `serum_zinc`           |
 | `time_point` | string | `before_treatment`, `week_4`, `week_8`, or `week_12` |
-| `data`  | string | Public URL path or numeric value (serum_zinc)                |
-| `note`       | string | Optional note (nullable)                         |
-| `created_at` | string | ISO 8601 row creation timestamp                  |
+| `data`       | string | Public URL path or numeric value (serum_zinc)        |
+| `note`       | string | Optional note (nullable)                             |
+| `created_at` | string | ISO 8601 row creation timestamp                      |
 
 ---
 
@@ -383,13 +388,13 @@ All error responses use this structure:
 
 The server reads from environment variables (see `.env.server.example`):
 
-| Variable      | Default       | Description          |
-|---------------|---------------|----------------------|
-| `DB_HOST`     | `127.0.0.1`   | PostgreSQL host      |
-| `DB_PORT`     | `5432`        | PostgreSQL port      |
-| `DB_USER`     | `postgres`    | PostgreSQL user      |
-| `DB_PASSWORD` | `studypass`   | PostgreSQL password  |
-| `DB_NAME`     | `study_db`    | PostgreSQL database  |
-| `DB_SSL_MODE` | `disable`     | PostgreSQL SSL mode  |
-| `SERVER_PORT` | `8080`        | HTTP listen port     |
-| `PUBLIC_DIR`  | `public`      | Directory for uploads |
+| Variable      | Default     | Description           |
+| ------------- | ----------- | --------------------- |
+| `DB_HOST`     | `127.0.0.1` | PostgreSQL host       |
+| `DB_PORT`     | `5432`      | PostgreSQL port       |
+| `DB_USER`     | `postgres`  | PostgreSQL user       |
+| `DB_PASSWORD` | `studypass` | PostgreSQL password   |
+| `DB_NAME`     | `study_db`  | PostgreSQL database   |
+| `DB_SSL_MODE` | `disable`   | PostgreSQL SSL mode   |
+| `SERVER_PORT` | `8080`      | HTTP listen port      |
+| `PUBLIC_DIR`  | `public`    | Directory for uploads |

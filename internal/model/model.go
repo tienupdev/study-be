@@ -16,7 +16,7 @@ type Patient struct {
 	RecordCounts [4]int `json:"record_counts"`
 }
 
-// PatientPhoto represents one record attached to a patient at a given time point
+// PatientRecord represents one record attached to a patient at a given time point
 // and category (table patient_records).
 //
 // The category distinguishes the three record kinds that share the same time
@@ -26,7 +26,7 @@ type Patient struct {
 //
 // The `data` column can be either a public URL path (for patient and
 // prescription categories) or a numeric string (for serum_zinc).
-type PatientPhoto struct {
+type PatientRecord struct {
 	ID        int64     `json:"id"`
 	PatientID int64     `json:"patient_id"`
 	Category  string    `json:"category"`
