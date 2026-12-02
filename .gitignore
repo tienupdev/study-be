@@ -6,3 +6,5 @@ public/
 .env.server
 .env.*
 server
+server.bat
+internal/.DS_Store
